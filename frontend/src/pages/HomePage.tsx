@@ -3,11 +3,21 @@ import { Link } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { LinkButton } from '../components/Button';
 import { CategoryLogo } from '../components/CategoryLogo';
-import { ArrowRightIcon, CheckIcon, PlayIcon } from '../components/Icons';
+import { ArrowRightIcon, PlayIcon } from '../components/Icons';
 import { usePlayer } from '../hooks/PlayerContext';
 import { api } from '../lib/api';
 import { formatNumber } from '../lib/format';
 import type { GlobalStats } from '../lib/types';
+
+/** Les six jeux couverts par le quiz (mêmes slugs que les catégories en base). */
+const GAMES = [
+  { slug: 'minecraft', name: 'Minecraft' },
+  { slug: 'league-of-legends', name: 'League of Legends' },
+  { slug: 'counter-strike', name: 'Counter-Strike' },
+  { slug: 'fortnite', name: 'Fortnite' },
+  { slug: 'pokemon', name: 'Pokémon' },
+  { slug: 'world-of-warcraft', name: 'World of Warcraft' },
+];
 
 /** Modes de jeu, présentés comme dans un launcher : un numéro et un titre, pas d'icône. */
 const MODES = [
@@ -59,62 +69,68 @@ export function HomePage() {
 
   return (
     <div className="space-y-16">
-      {/* --- Bandeau principal : texte à gauche, aperçu d'une vraie question à droite --- */}
-      <section className="grid animate-fade-up items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
-        <div>
-          <p className="mb-4 text-sm font-medium text-slate-400">Quiz gaming en temps réel</p>
-          <h1 className="font-display text-5xl font-semibold uppercase leading-[0.92] text-white sm:text-7xl">
-            Gaming Quiz
-            <span className="block text-neon-cyan">Battle</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-lg text-slate-300">
-            Minecraft, LoL, Counter-Strike, Fortnite, Pokémon et WoW. Des questions chronométrées, en solo ou jusqu’à 30
-            joueurs dans la même salle.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <LinkButton to="/solo" size="lg">
-              <PlayIcon className="h-4 w-4" />
-              Jouer en solo
-            </LinkButton>
-            <LinkButton to="/multi/join" variant="secondary" size="lg">
-              Multijoueur
-            </LinkButton>
-          </div>
+      {/* --- Bandeau principal : centré, comme l'écran titre d'un jeu ------------- */}
+      <section className="flex animate-fade-up flex-col items-center pt-6 text-center sm:pt-12">
+        <p className="text-sm font-medium text-slate-400">Quiz gaming en temps réel</p>
+        <h1 className="mt-4 font-display text-6xl font-semibold uppercase leading-[0.88] text-white sm:text-8xl">
+          Gaming Quiz
+          <span className="block text-neon-cyan">Battle</span>
+        </h1>
+        <p className="mt-6 max-w-xl text-lg text-slate-300">
+          Des questions chronométrées sur six jeux, en solo ou jusqu’à 30 joueurs dans la même salle.
+        </p>
 
-          {/* Joueur connecté (ou invitation à choisir un pseudo) */}
-          {player ? (
-            <Link to="/profile" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white">
-              <Avatar id={player.avatar} size="xs" />
-              Connecté en tant que <span className="font-medium text-slate-100">{player.pseudo}</span>
-            </Link>
-          ) : (
-            <Link to="/profile" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white">
-              Pas encore de pseudo ? <span className="font-medium text-slate-100">Choisir mon pseudo</span>
-              <ArrowRightIcon />
-            </Link>
-          )}
+        {/* Les jeux au programme, comme un écran de sélection */}
+        <ul className="mt-8 grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-6 sm:gap-x-6" aria-label="Jeux au programme">
+          {GAMES.map((g) => (
+            <li key={g.slug} className="flex w-20 flex-col items-center gap-2">
+              <CategoryLogo slug={g.slug} name={g.name} size="lg" />
+              <span className="text-xs leading-tight text-slate-400">{g.name}</span>
+            </li>
+          ))}
+        </ul>
 
-          {/* Chiffres en direct, sous forme de texte calme */}
-          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/[0.08] pt-6">
-            <div>
-              <dt className="flex items-center gap-2 text-sm text-slate-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />
-                En ligne
-              </dt>
-              <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.onlinePlayers)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-slate-400">Questions</dt>
-              <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.questionCount)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-slate-400">Parties jouées</dt>
-              <dd className="mt-1 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.finishedGames)}</dd>
-            </div>
-          </dl>
+        <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <LinkButton to="/solo" size="lg">
+            <PlayIcon className="h-4 w-4" />
+            Jouer en solo
+          </LinkButton>
+          <LinkButton to="/multi/join" variant="secondary" size="lg">
+            Multijoueur
+          </LinkButton>
         </div>
 
-        <QuestionPreview />
+        {/* Joueur connecté (ou invitation à choisir un pseudo) */}
+        {player ? (
+          <Link to="/profile" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white">
+            <Avatar id={player.avatar} size="xs" />
+            Connecté en tant que <span className="font-medium text-slate-100">{player.pseudo}</span>
+          </Link>
+        ) : (
+          <Link to="/profile" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white">
+            Pas encore de pseudo ? <span className="font-medium text-slate-100">Choisir mon pseudo</span>
+            <ArrowRightIcon />
+          </Link>
+        )}
+
+        {/* Chiffres en direct, dans une barre façon tableau de score */}
+        <dl className="mt-12 grid w-full max-w-2xl grid-cols-3 divide-x divide-white/[0.08] rounded-xl border border-white/[0.08] bg-ink-900 py-5">
+          <div className="px-2">
+            <dt className="flex items-center justify-center gap-2 text-sm text-slate-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />
+              En ligne
+            </dt>
+            <dd className="mt-2 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.onlinePlayers)}</dd>
+          </div>
+          <div className="px-2">
+            <dt className="text-sm text-slate-400">Questions</dt>
+            <dd className="mt-2 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.questionCount)}</dd>
+          </div>
+          <div className="px-2">
+            <dt className="text-sm text-slate-400">Parties jouées</dt>
+            <dd className="mt-2 font-display text-3xl font-semibold leading-none tabular-nums text-white">{value(stats?.finishedGames)}</dd>
+          </div>
+        </dl>
       </section>
 
       {/* --- Modes de jeu ------------------------------------------------------ */}
@@ -163,72 +179,5 @@ export function HomePage() {
         </Link>
       </section>
     </div>
-  );
-}
-
-/**
- * Aperçu statique d'une question au moment de la correction, avec une vraie question
- * de la base (MC-04). C'est le « moment » de la page : la seule zone riche en couleur.
- */
-const PREVIEW = {
-  prompt: 'Avec quel bloc construit-on le cadre d’un portail du Nether ?',
-  answers: ['La bedrock', 'La netherrack', 'La pierre taillée', 'L’obsidienne'],
-  votes: [2, 5, 1, 14],
-  correct: 3,
-};
-const PREVIEW_LETTERS = [
-  ['A', 'bg-neon-blue text-white'],
-  ['B', 'bg-neon-violet text-white'],
-  ['C', 'bg-neon-cyan text-ink-950'],
-  ['D', 'bg-neon-pink text-white'],
-] as const;
-
-function QuestionPreview() {
-  const total = PREVIEW.votes.reduce((a, b) => a + b, 0);
-  return (
-    <figure className="card p-5 sm:p-6" aria-label="Aperçu d’une question en partie multijoueur">
-      <div className="flex items-center justify-between text-sm text-slate-400">
-        <span className="inline-flex items-center gap-2">
-          <CategoryLogo slug="minecraft" name="Minecraft" size="xs" />
-          Minecraft
-        </span>
-        <span className="tabular-nums">Question 4/10</span>
-      </div>
-      <p className="mt-4 font-display text-2xl font-semibold leading-tight text-white">{PREVIEW.prompt}</p>
-
-      <div className="mt-5 flex items-center justify-between rounded-lg border border-neon-green/30 bg-neon-green/[0.08] px-4 py-2.5 text-sm">
-        <span className="inline-flex items-center gap-2 font-medium text-neon-green">
-          <CheckIcon className="h-4 w-4" />
-          Bonne réponse
-        </span>
-        <span className="font-display text-lg font-semibold tabular-nums text-neon-green">+812 pts</span>
-      </div>
-
-      <ul className="mt-3 space-y-2">
-        {PREVIEW.answers.map((a, i) => {
-          const correct = i === PREVIEW.correct;
-          return (
-            <li
-              key={a}
-              className={`relative flex items-center gap-3 overflow-hidden rounded-lg border px-2 py-2 ${
-                correct ? 'border-neon-green/60 bg-neon-green/[0.06]' : 'border-white/[0.06] bg-ink-850 text-slate-400'
-              }`}
-            >
-              <span className="absolute inset-y-0 left-0 bg-white/[0.04]" style={{ width: `${(PREVIEW.votes[i]! / total) * 100}%` }} aria-hidden="true" />
-              <span
-                className={`chamfer-sm relative flex h-8 w-8 shrink-0 items-center justify-center font-display font-semibold ${PREVIEW_LETTERS[i]![1]} ${
-                  correct ? '' : 'opacity-60'
-                }`}
-              >
-                {PREVIEW_LETTERS[i]![0]}
-              </span>
-              <span className={`relative flex-1 text-sm ${correct ? 'font-medium text-white' : ''}`}>{a}</span>
-              <span className="relative w-6 text-right text-sm tabular-nums text-slate-500">{PREVIEW.votes[i]}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <figcaption className="mt-4 text-xs text-slate-500">Exemple : 22 joueurs, correction de la question 4</figcaption>
-    </figure>
   );
 }
