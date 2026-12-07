@@ -49,40 +49,20 @@ sudo apt install -y mysql-server
 ### 1.2 Autoriser les connexions depuis le réseau
 
 Par défaut, MySQL n'accepte que les connexions venant de la VM elle-même. On lui demande
-d'écouter sur le réseau :
-
-```bash
-sudo sed -i 's/^bind-address.*/bind-address = 0.0.0.0/' /etc/mysql/mysql.conf.d/mysqld.cnf
-sudo systemctl restart mysql
-```
-
-✅ `sudo ss -ltn | grep 3306` affiche `0.0.0.0:3306`
+d'écouter sur le réseau : il faut que mysql accepte les connexions de l'extérieur.
 
 ### 1.3 Créer la base et l'utilisateur
 
 Ouvrez la console MySQL :
+Le terminal affiche `mysql>`. Vous allez préparer la base de données du quiz et créer le compte que l’application web utilisera pour s’y connecter. À vous de formuler les trois instructions SQL et de les exécuter une par une.
 
-```bash
-sudo mysql
-```
+1. **Créez la base de données** `gaming_quiz`. Choisissez `utf8mb4` comme jeu de caractères et `utf8mb4_0900_ai_ci` comme règle de comparaison du texte (collation).
 
-Le terminal affiche maintenant `mysql>`. Copiez ces 3 lignes **après avoir remplacé** :
-- `10.0.1.%` par le réseau de votre VM web : les 3 premiers nombres de son IP, suivis de `.%`
-  (ex. : VM web = `10.0.1.4` → `10.0.1.%`). Ainsi, un futur 2e serveur web du même réseau
-  pourra aussi se connecter ;
-- `MotDePasse123` par votre mot de passe (lettres et chiffres uniquement, c'est plus simple).
+2. **Créez le compte** `quiz_app`. Choisissez un mot de passe composé de lettres et de chiffres. Pour déterminer les hôtes autorisés, partez de l’adresse IP de votre **VM web**. Conservez les trois premiers nombres et remplacez le quatrième par `%`. Avant de valider, demandez-vous si un deuxième serveur web dont seul le dernier nombre diffère pourra utiliser ce compte.
 
-```sql
-CREATE DATABASE gaming_quiz CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER 'quiz_app'@'10.0.1.%' IDENTIFIED BY 'MotDePasse123';
-GRANT ALL PRIVILEGES ON gaming_quiz.* TO 'quiz_app'@'10.0.1.%';
-```
+3. **Accordez les droits à l’application.** Le compte `quiz_app` doit disposer de tous les privilèges sur l’ensemble des tables de `gaming_quiz`, y compris celles qui seront créées plus tard. Limitez ces droits à cette seule base et reprenez exactement le même motif d’hôte qu’à l’étape 2.
 
-Chaque ligne doit répondre `Query OK`. Quittez la console avec :
-
-```sql
-exit
-```
+Après chaque instruction, vérifiez que MySQL affiche `Query OK`. Si une erreur apparaît, lisez le message et corrigez l’instruction avant de poursuivre. Une fois les trois étapes réussies, quittez la console MySQL pour revenir au terminal.
 
 > ℹ️ Inutile de créer les tables : l'application s'en charge au premier démarrage.
 
